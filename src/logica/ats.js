@@ -22,8 +22,10 @@ export function palabrasDelCv(cv) {
 /**
  * Cada hallazgo: { codigo, nivel: 'error' | 'aviso' | 'ok', datos? }.
  * Puntaje: 100 menos 20 por error y 7 por aviso, con piso en 0.
+ * `paginas` es lo que midió la vista previa con la plantilla elegida; las palabras no lo predicen bien,
+ * así que solo se usan como estimación cuando no hay medición.
  */
-export function revisar(cv) {
+export function revisar(cv, { paginas } = {}) {
   const d = cv.datos
   const hallazgos = []
   const agregar = (codigo, nivel, datos) => hallazgos.push({ codigo, nivel, ...(datos ? { datos } : {}) })
@@ -66,8 +68,9 @@ export function revisar(cv) {
   }
 
   const palabras = palabrasDelCv(cv)
-  if (palabras > 800) agregar('largo_excedido', 'aviso', { palabras })
-  else if (palabras > 0 && palabras < 150) agregar('largo_escaso', 'aviso', { palabras })
+  const medido = Number.isInteger(paginas) && paginas > 0
+  if (palabras > 0 && palabras < 150) agregar('largo_escaso', 'aviso', { palabras })
+  else if (medido ? paginas > 1 : palabras > 700) agregar(medido ? 'paginas_varias' : 'largo_excedido', 'aviso', { paginas, palabras })
   else if (palabras > 0) agregar('largo_ok', 'ok', { palabras })
 
   const ocultasConContenido = cv.ocultas.filter((s) => !seccionesVisibles(cv).includes(s) && s !== 'resumen')

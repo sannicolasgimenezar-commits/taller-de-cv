@@ -65,11 +65,28 @@ describe('revisar', () => {
     expect(hallazgos.find((h) => h.codigo === 'puntos_largos').datos.cantidad).toBe(1)
   })
 
+  it('usa las páginas medidas por la vista previa cuando existen', () => {
+    const cv = normalizar(cvEjemplo('es'))
+    expect(nivelDe(cv, 'largo_ok')).toBe('ok')
+    const dos = revisar(cv, { paginas: 2 }).hallazgos
+    const paginasVarias = dos.find((h) => h.codigo === 'paginas_varias')
+    expect(paginasVarias).toMatchObject({ nivel: 'aviso', datos: { paginas: 2 } })
+    expect(dos.some((h) => h.codigo === 'largo_ok')).toBe(false)
+    const una = revisar(cv, { paginas: 1 }).hallazgos
+    expect(una.some((h) => h.codigo === 'paginas_varias')).toBe(false)
+    expect(una.find((h) => h.codigo === 'largo_ok').nivel).toBe('ok')
+  })
+
+  it('ignora un valor de páginas inválido y cae a las palabras', () => {
+    const cv = normalizar(cvEjemplo('es'))
+    for (const raro of [0, -1, 1.5, '2', null]) expect(codigos(cv)).toEqual(revisar(cv, { paginas: raro }).hallazgos.map((h) => h.codigo))
+  })
+
   it('avisa si el texto excede una página', () => {
     const cv = normalizar(cvEjemplo('es'))
     const largo = { ...cv, datos: { ...cv.datos, resumen: 'palabra '.repeat(400).trim().slice(0, 2500) + ' ' + 'extra '.repeat(900) } }
     const largoDos = { ...largo, datos: { ...largo.datos, proyectos: Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, nombre: `Proyecto ${i}`, enlace: '', descripcion: 'detalle '.repeat(40) })) } }
-    expect(nivelDe(largoDos, 'largo_excedido')).toBe('aviso')
+    expect(nivelDe(largoDos, 'largo_excedido')).toBe('aviso') // sin medición, estima por palabras
   })
 
   it('ocultar la experiencia es un error, porque los ATS la buscan primero', () => {
